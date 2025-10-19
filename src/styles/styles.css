@@ -1,0 +1,127 @@
+:root {
+  --bg: #0b0b0e;
+  --fg: #f2f2f3;
+  --muted: #b9bac1;
+  --accent: #6c0f1e; /* deep burgundy */
+
+  /* Eye position (viewport %) – JS interpolates these while scrolling */
+  --eye-x: 50;
+  --eye-y: 50;
+
+  /* Concentric stripes center offset (px) – follows pointer */
+  --bg-x: 0px;
+  --bg-y: 0px;
+
+  /* 3D tilt (deg) – gentle rotation from pointer/touch */
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+
+  /* Ring thickness (px) – scales with pointer distance */
+  --ring: 18px;
+
+  /* Header height (measured in JS for exact layout) */
+  --header-h: 72px;
+}
+
+/* Enable scroll snapping on the PAGE ITSELF (reliable scrollbar, no inner scroller) */
+html {
+  height: 100%;
+  scroll-snap-type: y mandatory;
+  /* Compensate for sticky header so snapping aligns sections just below it */
+  scroll-padding-top: var(--header-h);
+}
+
+body {
+  min-height: 100%;
+  margin: 0;
+  background: radial-gradient(1200px 800px at 50% 20%, #101016, var(--bg));
+  color: var(--fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+  scroll-behavior: smooth;            /* native smooth scroll for in-page jumps */
+  scrollbar-gutter: stable both-edges;
+}
+
+.container { width: min(1100px, 92vw); margin-inline: auto; padding: 1rem; }
+
+.site-header {
+  position: sticky; top: 0; z-index: 30;
+  background: linear-gradient(180deg, rgba(11,11,14,.9), rgba(11,11,14,.5));
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.brand { font-size: clamp(1.25rem, 1.6vw + .8rem, 2rem); letter-spacing: .5px; margin: .25rem 0 .5rem; }
+
+.main-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; }
+.main-nav a { color: var(--fg); text-decoration: none; padding: .5rem .75rem; border-radius: .6rem; opacity: .9; border: 1px solid transparent; }
+.main-nav a:hover { opacity: 1; border-color: rgba(255,255,255,.15); }
+.main-nav a.is-active { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.15); }
+
+/* Each snap "page" fills the visual viewport height under the sticky header */
+.page {
+  position: relative;               /* for placing the panel inside */
+  height: 100svh;                   /* small viewport unit = correct on mobile toolbars */
+  scroll-snap-align: start;
+  /* The sticky header overlaps; scroll-padding-top on html ensures correct snap */
+  display: flex; align-items: center; justify-content: center; /* keeps panel roughly central */
+}
+
+/* Fixed overlay stage: only the EYE lives here; it never steals input */
+.stage {
+  position: fixed;
+  left: 0; right: 0;
+  top: var(--header-h);
+  height: calc(100svh - var(--header-h));
+  z-index: 20;
+  pointer-events: none;             /* let scroll/gestures go to the page */
+  perspective: 900px;
+  perspective-origin: 50% 50%;
+}
+
+/* Eye (non-interactive; pointer events go through to the page) */
+.eye {
+  --size: min(50vmin, 640px);
+  position: absolute;
+  left: calc(var(--eye-x) * 1vw);
+  top: calc(var(--eye-y) * 1vh);
+  width: var(--size);
+  height: var(--size);
+  transform:
+    translate(-50%, -50%)
+    rotateY(var(--tilt-y))
+    rotateX(var(--tilt-x));
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, background-position;
+  border-radius: 50%;
+  pointer-events: none;
+
+  background:
+    repeating-radial-gradient(
+      circle at calc(50% + var(--bg-x)) calc(50% + var(--bg-y)),
+      var(--accent) 0 var(--ring),
+      #ffffff var(--ring) calc(var(--ring) * 2)
+    );
+
+  mask: radial-gradient(circle at center, rgba(0,0,0,1) 64%, rgba(0,0,0,0) 66%);
+}
+
+/* Panel content (clickable, inside each page section, above page background) */
+.panel {
+  max-width: min(560px, 90vw);
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  backdrop-filter: blur(8px) saturate(140%);
+  pointer-events: auto;
+  opacity: 0; transform: translateY(10px);
+  transition: opacity .55s ease, transform .55s ease;
+}
+.panel.is-visible { opacity: 1; transform: translateY(0); }
+
+.panel-title { margin: .2rem 0 .4rem; font-size: clamp(1.25rem, 1.2vw + 1rem, 1.75rem); }
+.panel p { color: var(--muted); line-height: 1.55; }
+
+@media (max-width: 720px) {
+  :root { --eye-x: 50; --eye-y: 46; }
+}
